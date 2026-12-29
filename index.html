@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Palier</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-180.png"><meta name="theme-color" content="#101739"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Palier">
+<style>html,body{margin:0;height:100%;background:#101739;color:#eef6ff;font:18px/1.4 system-ui,sans-serif}form{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;box-sizing:border-box;text-align:center}p{margin:0;max-width:28em}[hidden]{display:none}input,button{font:600 20px system-ui,sans-serif;padding:11px 16px;border-radius:8px;border:1px solid #5478c8;background:#0b1030;color:#fff;text-align:center;width:min(290px,80vw);box-sizing:border-box}button{background:#ffc93c;color:#2a1c00;border:0}#mal{color:#ff9aa8}</style></head><body>
+<form id="porte" hidden><p id="mot">Ton code</p><input id="code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-labelledby="mot"><button>Ouvrir</button><p id="mal" role="alert"></p></form>
+<script>
+const SEL='b467808b690e9dfd6acbfc07b54d00ae',TOURS=600000,$=i=>document.getElementById(i),oct=h=>Uint8Array.from(h.match(/../g),x=>parseInt(x,16)),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage?.persist?.()}catch{}
+// La clé vient du code. Le jeu est chiffré : sans le code, il n'y a rien à lire ici.
+async function cle(code){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(code.trim().toLowerCase().replace(/[^a-z0-9]/g,'')),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:oct(SEL),iterations:TOURS},k,512))}
+async function ouvrir(k){const r=await fetch('jeu.bin');if(!r.ok)throw Error('reseau');const d=new Uint8Array(await r.arrayBuffer()),corps=d.subarray(32);
+ const m=await crypto.subtle.importKey('raw',k.subarray(32),{name:'HMAC',hash:'SHA-256'},false,['verify']);if(!await crypto.subtle.verify('HMAC',m,d.subarray(0,32),corps))return false;
+ const a=await crypto.subtle.importKey('raw',k.subarray(0,32),'AES-CBC',false,['decrypt']);const t=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-CBC',iv:corps.subarray(0,16)},a,corps.subarray(16)));
+ window.IPHONE=1;document.open();document.write(t);document.close();return true}
+const demander=t=>{$('porte').hidden=false;$('mal').textContent=t||''};
+$('porte').onsubmit=async e=>{e.preventDefault();$('mal').textContent='Ouverture…';try{const k=await cle($('code').value);const h=hex(k);if(await ouvrir(k)){try{localStorage.setItem('palier.cle',h)}catch{}}else demander('Ce n\'est pas ce code.')}catch{demander('Pas de réseau. Réessaie une fois connecté.')}};
+(async()=>{let h;try{h=localStorage.getItem('palier.cle')}catch{}if(!h)return demander();try{if(!await ouvrir(oct(h)))demander('Le code a changé. Tape le nouveau.')}catch{demander('Pas de réseau. Réessaie une fois connecté.')}})();
+</script></body></html>
