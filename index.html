@@ -6,7 +6,7 @@
 <form id="porte" hidden><p id="mot">Ton code</p><input id="code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-labelledby="mot"><button>Ouvrir</button><p id="mal" role="alert"></p></form>
 <script>
 const SEL='b467808b690e9dfd6acbfc07b54d00ae',TOURS=600000,$=i=>document.getElementById(i),oct=h=>Uint8Array.from(h.match(/../g),x=>parseInt(x,16)),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
 try{navigator.storage?.persist?.()}catch{}
 // La clé vient du code. Le jeu est chiffré : sans le code, il n'y a rien à lire ici.
 async function cle(code){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(code.trim().toLowerCase().replace(/[^a-z0-9]/g,'')),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:oct(SEL),iterations:TOURS},k,512))}
